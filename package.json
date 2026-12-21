@@ -1,0 +1,137 @@
+{
+  "name": "spiked",
+  "productName": "Spiked",
+  "version": "1.4.2",
+  "description": "Spiked \u2013 a tiny receipt printer for your desktop. Print it. Do it. Spike it. Made by Aditya.",
+  "keywords": [
+    "todo",
+    "tasks",
+    "desktop",
+    "electron",
+    "receipt",
+    "productivity",
+    "widget"
+  ],
+  "homepage": "https://github.com/AdiAgar/spiked",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdiAgar/spiked.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AdiAgar/spiked/issues"
+  },
+  "author": {
+    "name": "Aditya",
+    "email": "aditya@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:electron": "electron . --dev",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "vite build && electron-builder --linux AppImage deb --x64 --publish never",
+    "dist": "vite build && electron-builder --win nsis --linux AppImage deb --x64 --publish never",
+    "postinstall": "node scripts/patch-builder.cjs"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "framer-motion": "^15.0.3",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resedit": "^2.0.3",
+    "vite": "^8.4.4"
+  },
+  "build": {
+    "appId": "com.aditya.spiked",
+    "productName": "Spiked",
+    "copyright": "Copyright \u00a9 2026 Aditya",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Spiked-Setup-${version}.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Spiked",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "runAfterFinish": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icons",
+      "category": "Utility",
+      "synopsis": "Print it. Do it. Spike it.",
+      "maintainer": "Aditya <aditya@users.noreply.github.com>",
+      "artifactName": "Spiked-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "Spiked",
+          "Name": "Spiked",
+          "Comment": "Print it. Do it. Spike it."
+        }
+      },
+      "description": "A tiny receipt printer for your desktop: print tasks as paper slips and spike them when done. Made by Aditya.",
+      "executableName": "spiked"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity"
+    },
+    "afterPack": "build/afterPack.cjs",
+    "publish": []
+  }
+}
