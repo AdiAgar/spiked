@@ -10,6 +10,7 @@ A tiny receipt printer that lives on your desktop.<br/>
 
 <p align="center">
   <a href="https://github.com/AdiAgar/spiked/releases/latest"><b>Download</b></a> ·
+  <a href="#install-and-run">Install</a> ·
   <a href="#features">Features</a> ·
   <a href="#build-from-source">Build from source</a>
 </p>
@@ -39,27 +40,61 @@ Spiked isn't a to-do *list*. It's a little desk setup that sits on top of your w
   <img src="docs/spike.png" height="235" alt="A slip being pierced by the spike" />
 </p>
 
-## Download
+## Install and run
 
-Get the latest version from the **[Releases page](https://github.com/AdiAgar/spiked/releases/latest)**:
+Download from the **[Releases page](https://github.com/AdiAgar/spiked/releases/latest)** (under *Assets*):
 
 | Platform | File |
 |---|---|
 | Windows 10 / 11 (64-bit) | `Spiked-Setup-<version>.exe` |
-| Ubuntu / Debian | `Spiked-<version>-amd64.deb` |
-| Any Linux (x64) | `Spiked-<version>-x86_64.AppImage` |
+| Ubuntu / Debian / Linux Mint | `Spiked-<version>-amd64.deb` |
+| Any other Linux (x64) | `Spiked-<version>-x86_64.AppImage` |
 
-**Windows:** run the installer. The app isn't code-signed yet, so:
-- **SmartScreen** ("Windows protected your PC"): click **More info > Run anyway**.
-- **Smart App Control** (some Windows 11 PCs) blocks unsigned apps completely. Turn it off in *Windows Security > App & browser control > Smart App Control settings*, or wait for a signed / Microsoft Store release.
+When Spiked starts, the printer and the spike appear in the bottom-right corner of your screen, and a small spike icon appears in the system tray.
 
-**Ubuntu / Debian:**
-```bash
-sudo apt install ./Spiked-<version>-amd64.deb
-spiked &
-```
+### Windows
 
-**AppImage:** `chmod +x Spiked-*.AppImage`, then double-click it.
+1. Download `Spiked-Setup-<version>.exe` and double-click it.
+2. The app isn't code-signed yet, so Windows may warn you:
+   - **"Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**.
+   - **Smart App Control** (some Windows 11 PCs) blocks unsigned apps with no option to continue. Turn it off in *Windows Security > App & browser control > Smart App Control settings*, or wait for a signed release.
+3. Follow the installer. It adds **Spiked** to the Start menu and the desktop, and starts it when finished.
+4. Next time, open **Spiked** from the Start menu. Tick *Start with computer* in the tray menu to launch it automatically.
+
+**Update:** run the new installer; it replaces the old version and keeps your tasks.
+**Uninstall:** *Settings > Apps > Installed apps > Spiked > Uninstall*. Your tasks stay in `%APPDATA%\Spiked` unless you delete that folder.
+
+### Ubuntu / Debian
+
+1. Download `Spiked-<version>-amd64.deb`.
+2. Install it from a terminal (*Ctrl+Alt+T*):
+   ```bash
+   cd ~/Downloads
+   sudo apt install ./Spiked-<version>-amd64.deb
+   ```
+3. Open **Spiked** from the app menu, or run `spiked` in a terminal.
+4. Tray icon on Ubuntu: needs the *Ubuntu AppIndicators* extension, which is on by default.
+5. For a show/hide shortcut that works everywhere, add a custom shortcut in *Settings > Keyboard > Keyboard Shortcuts > Custom Shortcuts* with the command `spiked --toggle`.
+
+**Update:** install the new `.deb` the same way; it replaces the old one and keeps your tasks.
+**Uninstall:** `sudo apt remove spiked`. Your tasks stay in `~/.config/Spiked` unless you delete it.
+
+### Other Linux (AppImage)
+
+1. Download `Spiked-<version>-x86_64.AppImage`.
+2. Make it executable: right-click > *Properties* > *Allow executing file as program*, or:
+   ```bash
+   chmod +x Spiked-*.AppImage
+   ```
+3. Double-click it, or run `./Spiked-<version>-x86_64.AppImage`.
+
+**Update:** download the new AppImage and delete the old one.
+**Uninstall:** delete the file (and `~/.config/Spiked` to remove your tasks).
+
+### Quit or hide
+
+- **Hide / show:** the **-** on the printer, the tray icon, or **Alt+Shift+T**.
+- **Quit completely:** tray icon > **Quit Spiked**.
 
 ## Using it
 
