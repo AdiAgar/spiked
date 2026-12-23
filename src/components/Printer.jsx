@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimate } from 'framer-motion';
 import Slip, { fmtDate } from './Slip.jsx';
-import { PRINTER, SLOT_W, SLOT_OFFSET, SLIP, emergedOf, printerBox, slipH } from '../layout.js';
+import { PRINTER, SLOT_W, SLOT_OFFSET, SLIP, clampPrinter, emergedOf, printerBox, slipH } from '../layout.js';
 import { playPrint, playCut, playButton, unlockAudio } from '../sound.js';
+import { api } from '../api.js';
 
 const MAX_POINTS = 12;
 import { dragHandler, setBusy } from '../interaction.js';
 
-const FEED_S = 1.55;
+const FEED_S = 1.15;
 const PRIORITIES = [
   { key: 'low', label: 'L', title: 'Low priority' },
   { key: 'med', label: 'M', title: 'Normal priority' },
@@ -32,15 +33,15 @@ function PrintJob({ task, onCut, onPhase, getPos }) {
         duration: feed, times: [0, 0.08, 1], ease: ['easeIn', 'linear'],
       });
       if (cancelled) return;
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 70));
       onPhase('cutting');
       playCut();
       setCut(true);
-      await animate(scope.current, { y: -7, rotate: 1.4 }, { duration: 0.2, ease: [0.2, 0.9, 0.3, 1] });
+      await animate(scope.current, { y: -8, rotate: 1.5 }, { type: 'spring', stiffness: 480, damping: 24, mass: 0.7 });
       if (cancelled) return;
-      await new Promise((r) => setTimeout(r, 90));
+      await new Promise((r) => setTimeout(r, 55));
       const e = emergedOf(getPos(), H);
-      onCut(task, { x: e.x, y: e.y - 7, rotateZ: 1.4 });
+      onCut(task, { x: e.x, y: e.y - 8, rotateZ: 1.5 });
     })();
     return () => { cancelled = true; setBusy(-1); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,7 +64,7 @@ function PrintJob({ task, onCut, onPhase, getPos }) {
   );
 }
 
-export default function Printer({ pos, job, queued, onSubmit, onCut, onMove, onMoveEnd, onHide, onAbout, onDrawer }) {
+function Printer({ pos, job, queued, onSubmit, onCut, onMoveEnd, onHide, onAbout, onDrawer }) {
   const [text, setText] = useState('');
   const [priority, setPriority] = useState(null);
   const [due, setDue] = useState('');
@@ -136,11 +137,31 @@ export default function Printer({ pos, job, queued, onSubmit, onCut, onMove, onM
   };
 
   const start = useRef(null);
+  const rootRef = useRef(null);
+  const rafRef = useRef(0);
+  const livePosRef = useRef(pos);
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
   const onPointerDown = dragHandler({
     shouldIgnore: (e) => !!e.target.closest('button, input, .printer__window'),
-    onStart: () => { start.current = posRef.current; setDragging(true); },
-    onMove: (dx, dy) => onMove({ x: start.current.x + dx, y: start.current.y + dy }),
-    onEnd: (dx, dy) => { setDragging(false); onMoveEnd({ x: start.current.x + dx, y: start.current.y + dy }); },
+    onStart: () => { start.current = posRef.current; livePosRef.current = posRef.current; setDragging(true); },
+    onMove: (dx, dy) => {
+      livePosRef.current = clampPrinter({ x: start.current.x + dx, y: start.current.y + dy }, window.innerWidth, window.innerHeight);
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = 0;
+          if (rootRef.current) {
+            rootRef.current.style.transform = `translate3d(${livePosRef.current.x}px, ${livePosRef.current.y}px, 0)`;
+          }
+        });
+      }
+    },
+    onEnd: (dx, dy) => {
+      if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+      const next = clampPrinter({ x: start.current.x + dx, y: start.current.y + dy }, window.innerWidth, window.innerHeight);
+      posRef.current = next;
+      setDragging(false);
+      onMoveEnd(next);
+    },
     onTap: () => inputRef.current?.focus(),
   });
 
@@ -150,8 +171,9 @@ export default function Printer({ pos, job, queued, onSubmit, onCut, onMove, onM
 
   return (
     <div
+      ref={rootRef}
       className={`printer${dragging ? ' printer--dragging' : ''}${listMode ? ' printer--drawer' : ''}`}
-      style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, width: PRINTER.w }}
+      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`, width: PRINTER.w }}
     >
       <div className="shape-box" data-shape style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
 
@@ -164,10 +186,10 @@ export default function Printer({ pos, job, queued, onSubmit, onCut, onMove, onM
             data-hit
             data-shape
             style={pos.x > 236 ? { right: PRINTER.w - 4, transformOrigin: '100% 100%' } : { left: PRINTER.w - 4, transformOrigin: '0% 100%' }}
-            initial={{ opacity: 0, x: pos.x > 236 ? 40 : -40, scale: 0.96 }}
+            initial={{ opacity: 0, x: pos.x > 236 ? 28 : -28, scale: 0.96 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: pos.x > 236 ? 40 : -40, scale: 0.96 }}
-            transition={{ duration: 0.28, ease: [0.2, 0.8, 0.3, 1] }}
+            exit={{ opacity: 0, x: pos.x > 236 ? 20 : -20, scale: 0.96, transition: { duration: 0.16 } }}
+            transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.85 }}
             onMouseDown={(e) => { if (!e.target.closest('button, input')) { e.preventDefault(); pointRef.current?.focus(); } }}
           >
             <div className="drawer__title">
@@ -247,7 +269,7 @@ export default function Printer({ pos, job, queued, onSubmit, onCut, onMove, onM
         <div className="printer__lid" style={{ height: PRINTER.lidH }}>
           <div className="printer__slot" style={{ top: SLOT_OFFSET - 2, width: SLOT_W, left: (PRINTER.w - SLOT_W) / 2 }} />
           <div className={`printer__tearbar${phase === 'cutting' ? ' printer__tearbar--flash' : ''}`} style={{ top: SLOT_OFFSET + 3, width: SLOT_W + 14, left: (PRINTER.w - SLOT_W - 14) / 2 }} />
-          <button className="printer__hide" onClick={onHide} title="Hide Spiked (Alt+Shift+T)" aria-label="Hide">
+          <button className="printer__hide" onClick={onHide} title={api.platform === 'darwin' ? 'Hide Spiked (⌥⇧T)' : 'Hide Spiked (Alt+Shift+T)'} aria-label="Hide">
             <svg viewBox="0 0 10 10"><path d="M2 5h6" /></svg>
           </button>
         </div>
@@ -348,3 +370,5 @@ export default function Printer({ pos, job, queued, onSubmit, onCut, onMove, onM
     </div>
   );
 }
+
+export default memo(Printer);

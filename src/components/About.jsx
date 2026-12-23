@@ -57,10 +57,10 @@ export default function About({ anchor, onClose, onShortcuts }) {
       <motion.div
         className="about"
         style={{ left, top, width: CW }}
-        initial={{ y: 24, opacity: 0, rotate: 1.5 }}
-        animate={{ y: 0, opacity: 1, rotate: -0.6 }}
-        exit={{ y: 16, opacity: 0 }}
-        transition={{ type: 'tween', duration: 0.32, ease: [0.2, 0.8, 0.3, 1] }}
+        initial={{ y: 20, opacity: 0, rotate: 1.2, scale: 0.95 }}
+        animate={{ y: 0, opacity: 1, rotate: -0.4, scale: 1 }}
+        exit={{ y: 12, opacity: 0, scale: 0.97, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+        transition={{ type: 'spring', stiffness: 430, damping: 30, mass: 0.85 }}
       >
         <button className="ledger__close" onClick={onClose} aria-label="Close">×</button>
         <div className="about__brand">· SPIKED ·</div>

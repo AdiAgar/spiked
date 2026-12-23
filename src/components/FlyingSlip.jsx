@@ -17,7 +17,7 @@ export default function FlyingSlip({ task, from, to, spike, onDone }) {
   const rotateX = useMotionValue(from.rotateX || 0);
   const scale = useMotionValue(from.scale || 1);
   const hole = useMotionValue(0);
-  const shadow = useMotionValue(0.18);
+  const shadowOpacity = useMotionValue(0.35);
   const pierced = useMotionValue(0);
 
   // bit of rod drawn on top of the paper after it's pierced
@@ -31,56 +31,56 @@ export default function FlyingSlip({ task, from, to, spike, onDone }) {
     const go = (mv, v, t) => animate(mv, v, t);
     (async () => {
       playButton();
-      // lift
+      // snappy tactile lift
       await Promise.all([
-        go(y, from.y - 14, { duration: 0.16, ease: 'easeOut' }),
-        go(scale, 1.06, { duration: 0.16, ease: 'easeOut' }),
-        go(shadow, 0.34, { duration: 0.16 }),
-        go(rotateZ, from.rotateZ * 0.4, { duration: 0.16 }),
+        go(y, from.y - 16, { type: 'spring', stiffness: 520, damping: 28, mass: 0.7 }),
+        go(scale, 1.07, { type: 'spring', stiffness: 520, damping: 26, mass: 0.7 }),
+        go(shadowOpacity, 0.95, { duration: 0.13 }),
+        go(rotateZ, from.rotateZ * 0.35, { duration: 0.13, ease: 'easeOut' }),
       ]);
       if (!alive) return;
 
-      // carry
-      const hoverY = tipY - 42 - SH / 2;
-      const midY = Math.min(from.y, hoverY) - 26;
+      // crisp curved carry
+      const hoverY = tipY - 38 - SH / 2;
+      const midY = Math.min(from.y, hoverY) - 24;
       const travel = Math.hypot(to.x - from.x, hoverY - from.y);
-      const carry = { duration: Math.min(1.05, 0.5 + travel / 2200), ease: [0.45, 0, 0.25, 1] };
+      const carry = { duration: Math.min(0.68, 0.34 + travel / 2600), ease: [0.35, 0, 0.2, 1] };
       await Promise.all([
         go(x, to.x, carry),
-        go(y, [from.y - 14, midY, hoverY], { ...carry, times: [0, 0.55, 1] }),
+        go(y, [from.y - 16, midY, hoverY], { ...carry, times: [0, 0.5, 1] }),
         go(rotateZ, to.rotateZ, carry),
         go(rotateX, FLAT.rotateX - 10, carry),
-        go(scale, FLAT.scale + 0.03, carry),
+        go(scale, FLAT.scale + 0.04, carry),
       ]);
       if (!alive) return;
-      await wait(60);
+      await wait(35);
 
-      // pierce
+      // crisp pierce
       pierced.set(1);
       const pierceY = tipY + 16 - SH / 2;
       await Promise.all([
-        go(y, pierceY, { duration: 0.13, ease: [0.55, 0, 0.9, 0.5] }),
-        go(rotateX, FLAT.rotateX, { duration: 0.13 }),
-        go(scale, FLAT.scale, { duration: 0.13 }),
+        go(y, pierceY, { duration: 0.1, ease: [0.55, 0, 0.9, 0.45] }),
+        go(rotateX, FLAT.rotateX, { duration: 0.1 }),
+        go(scale, FLAT.scale, { duration: 0.1 }),
       ]);
       if (!alive) return;
       playPierce();
       hole.set(1);
 
-      // slide down
+      // gravity drop down the rod
       const dist = Math.max(0, to.y - pierceY);
-      const slideDur = Math.min(0.62, 0.22 + dist / 900);
+      const slideDur = Math.min(0.42, 0.16 + dist / 1100);
       await Promise.all([
-        go(y, to.y, { duration: slideDur, ease: [0.45, 0, 0.6, 1] }),
-        go(rotateZ, to.rotateZ + 5, { duration: slideDur, ease: 'easeIn' }),
+        go(y, to.y, { duration: slideDur, ease: [0.4, 0, 0.65, 1] }),
+        go(rotateZ, to.rotateZ + 6, { duration: slideDur, ease: 'easeIn' }),
         go(x, to.x, { duration: slideDur }),
-        go(shadow, 0.18, { duration: slideDur }),
+        go(shadowOpacity, 0.18, { duration: slideDur }),
       ]);
       if (!alive) return;
       playSettle();
 
-      // settle
-      await go(rotateZ, to.rotateZ, { type: 'spring', stiffness: 260, damping: 22 });
+      // tactile spring settle matching the stack pose
+      await go(rotateZ, to.rotateZ, { type: 'spring', stiffness: 380, damping: 20, mass: 0.8 });
       if (!alive) return;
       onDone(task.id);
     })();
@@ -88,12 +88,11 @@ export default function FlyingSlip({ task, from, to, spike, onDone }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const shadowFilter = useTransform(shadow, (s) => `drop-shadow(0 ${Math.round(s * 30)}px ${Math.round(6 + s * 30)}px rgba(40,32,20,${s}))`);
-
   return (
     <>
-      <motion.div className="flyslip" style={{ x, y, filter: shadowFilter }}>
+      <motion.div className="flyslip" style={{ x, y }}>
         <motion.div style={{ rotateZ, rotateX, scale, transformPerspective: PERSPECTIVE }}>
+          <motion.div className="flyslip__shadow" style={{ opacity: shadowOpacity }} aria-hidden="true" />
           <Slip task={task} hole holeStyle={{ opacity: hole }} />
         </motion.div>
       </motion.div>

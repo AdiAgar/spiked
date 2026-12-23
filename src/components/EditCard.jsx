@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SLIP } from '../layout.js';
 import { fmtDate } from './Slip.jsx';
+import { api } from '../api.js';
 
 const MAX_POINTS = 12;
 const PRIORITIES = [
@@ -68,10 +69,10 @@ export default function EditCard({ task, pose, onSave, onClose }) {
       <motion.div
         className="drawer editcard"
         style={{ left, top, bottom: 'auto' }}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 8 }}
-        transition={{ duration: 0.24, ease: [0.2, 0.8, 0.3, 1] }}
+        initial={{ opacity: 0, y: 12, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } }}
+        transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.85 }}
       >
         <div className="drawer__sub"><span>EDIT SLIP № {String(task.number).padStart(4, '0')}</span></div>
         <input
@@ -146,7 +147,7 @@ export default function EditCard({ task, pose, onSave, onClose }) {
           {due && <button type="button" className="editcard__clear" onClick={() => setDue('')} title={`Clear ${fmtDate(due)}`}>×</button>}
         </div>
         <div className="editcard__actions">
-          <span className="drawer__hint">Ctrl+Enter saves · Esc cancels</span>
+          <span className="drawer__hint">{api.platform === 'darwin' ? '⌘+Enter saves · Esc cancels' : 'Ctrl+Enter saves · Esc cancels'}</span>
           <button type="button" className="editcard__cancel" onClick={onClose}>Cancel</button>
           <button type="button" className="editcard__save" onClick={save}>Reprint</button>
         </div>

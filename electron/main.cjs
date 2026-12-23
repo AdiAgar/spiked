@@ -10,6 +10,7 @@ const { Store } = require('./store.cjs');
 const isDev = process.argv.includes('--dev');
 const isLinux = process.platform === 'linux';
 const isWin = process.platform === 'win32';
+const isMac = process.platform === 'darwin';
 const isWayland = isLinux && (process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY);
 const DEFAULT_SHORTCUTS = { toggle: 'Alt+Shift+T', display: 'Alt+Shift+M' };
 
@@ -123,7 +124,7 @@ function createWindow() {
     },
   });
   if (s.alwaysOnTop) win.setAlwaysOnTop(true, 'floating');
-  win.setMenu(null);
+  if (!isMac) win.setMenu(null);
   try { win.setVisibleOnAllWorkspaces(true); } catch { /* not supported */ }
 
   if (isLinux) win.setShape([]);
@@ -261,7 +262,7 @@ function rebuildTray() {
       click: moveToMouseDisplay,
     }] : []),
     { type: 'separator' },
-    { label: 'Reset printer && spike position', click: () => { if (win) { win.show(); win.webContents.send('layout:reset'); rebuildTray(); } } },
+    { label: isWin ? 'Reset printer && spike position' : 'Reset printer & spike position', click: () => { if (win) { win.show(); win.webContents.send('layout:reset'); rebuildTray(); } } },
     { label: 'Keyboard shortcuts…', click: () => { if (win) { win.show(); win.focus(); win.webContents.send('shortcuts:open'); rebuildTray(); } } },
     { label: 'Open data folder', click: () => shell.openPath(app.getPath('userData')) },
     { type: 'separator' },
@@ -273,12 +274,22 @@ function rebuildTray() {
 }
 
 function createTray() {
-  let img = nativeImage.createFromPath(assetPath(isWin ? 'tray.ico' : 'tray.png'));
-  if (img.isEmpty()) img = nativeImage.createFromPath(assetPath('icon.png')).resize({ width: 22, height: 22 });
+  let img = nativeImage.createFromPath(assetPath(isWin ? 'tray.ico' : isMac ? 'trayTemplate.png' : 'tray.png'));
+  if (img.isEmpty()) img = nativeImage.createFromPath(assetPath('icon.png')).resize({ width: isMac ? 18 : 22, height: isMac ? 18 : 22 });
+  if (isMac) img.setTemplateImage(true);
   tray = new Tray(img);
   tray.setToolTip('Spiked');
   tray.on('click', toggleWindow);
   rebuildTray();
+}
+
+function setupAppMenu() {
+  if (!isMac) return;
+  // macOS requires an Edit menu for Cmd+C/V/X/A/Z to work inside inputs.
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { role: 'appMenu' },
+    { role: 'editMenu' },
+  ]));
 }
 
 function registerIpc() {
@@ -331,6 +342,7 @@ app.whenReady().then(() => {
     path.join(app.getPath('appData'), 'Task Spike', 'taskspike-data.json'),
   ]);
   registerIpc();
+  setupAppMenu();
   setTimeout(() => {
     createWindow();
     createTray();
@@ -342,6 +354,14 @@ app.whenReady().then(() => {
   }, isLinux ? 350 : 0);
 });
 
+app.on('activate', () => {
+  if (!isMac || !win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  snapBack();
+  win.focus();
+  rebuildTray();
+});
 app.on('before-quit', () => {
   quitting = true;
   try { if (store) store.flush(); } catch { /* ignore */ }

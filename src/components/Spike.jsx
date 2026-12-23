@@ -1,6 +1,6 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import Slip from './Slip.jsx';
-import { SPIKE, PERSPECTIVE, STACK_VISIBLE, stackPose, stackTopY, spikeBox, slipH } from '../layout.js';
+import { SPIKE, PERSPECTIVE, STACK_VISIBLE, clampSpike, stackPose, stackTopY, spikeBox, slipH } from '../layout.js';
 import { dragHandler } from '../interaction.js';
 
 const ORIGIN = { cx: 0, baseY: 0 };
@@ -52,11 +52,13 @@ function SpikeBase({ count }) {
           <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity="0.12" />
         </linearGradient>
-        <filter id="sb-shadow" x="-30%" y="-30%" width="160%" height="200%">
-          <feGaussianBlur stdDeviation="6" />
-        </filter>
+        <radialGradient id="sb-shadow-grad" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="rgba(25,20,12,0.42)" />
+          <stop offset="0.55" stopColor="rgba(25,20,12,0.22)" />
+          <stop offset="1" stopColor="rgba(25,20,12,0)" />
+        </radialGradient>
       </defs>
-      <ellipse cx={ox + 4} cy={oy + d + 6} rx={rx + 6} ry={ry + 4} fill="rgba(25,20,12,0.38)" filter="url(#sb-shadow)" />
+      <ellipse cx={ox + 4} cy={oy + d + 6} rx={rx + 18} ry={ry + 12} fill="url(#sb-shadow-grad)" />
       <path d={`M ${ox - rx} ${oy} L ${ox - rx} ${oy + d} A ${rx} ${ry} 0 0 0 ${ox + rx} ${oy + d} L ${ox + rx} ${oy} Z`} fill="url(#sb-side)" />
       <path d={`M ${ox - rx} ${oy + d} A ${rx} ${ry} 0 0 0 ${ox + rx} ${oy + d}`} fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth="1" />
       <ellipse cx={ox} cy={oy} rx={rx} ry={ry} fill="url(#sb-top)" />
@@ -72,7 +74,7 @@ function SpikeBase({ count }) {
   );
 }
 
-export default function Spike({ pos, completed, onOpen, flying, clearing, hot, onMove, onMoveEnd }) {
+function Spike({ pos, completed, onOpen, flying, clearing, hot, onMoveEnd }) {
   const visible = completed.slice(-STACK_VISIBLE);
   const topY = stackTopY(visible.length, ORIGIN);
   const tip = -SPIKE.height;
@@ -80,22 +82,44 @@ export default function Spike({ pos, completed, onOpen, flying, clearing, hot, o
   const posRef = useRef(pos);
   posRef.current = pos;
   const start = useRef(null);
+  const rootRef = useRef(null);
+  const rafRef = useRef(0);
+  const livePosRef = useRef(pos);
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
   const box = spikeBox(ORIGIN);
 
   const onPointerDown = dragHandler({
     shouldIgnore: () => flying,
-    onStart: () => { start.current = posRef.current; setDragging(true); },
-    onMove: (dx, dy) => onMove({ cx: start.current.cx + dx, baseY: start.current.baseY + dy }),
-    onEnd: (dx, dy) => { setDragging(false); onMoveEnd({ cx: start.current.cx + dx, baseY: start.current.baseY + dy }); },
+    onStart: () => { start.current = posRef.current; livePosRef.current = posRef.current; setDragging(true); },
+    onMove: (dx, dy) => {
+      livePosRef.current = clampSpike({ cx: start.current.cx + dx, baseY: start.current.baseY + dy }, window.innerWidth, window.innerHeight);
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = 0;
+          if (rootRef.current) {
+            rootRef.current.style.transform = `translate3d(${livePosRef.current.cx}px, ${livePosRef.current.baseY}px, 0)`;
+          }
+        });
+      }
+    },
+    onEnd: (dx, dy) => {
+      if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+      const next = clampSpike({ cx: start.current.cx + dx, baseY: start.current.baseY + dy }, window.innerWidth, window.innerHeight);
+      posRef.current = next;
+      setDragging(false);
+      onMoveEnd(next);
+    },
     onTap: () => onOpen(),
   });
 
   return (
     <div
+      ref={rootRef}
       className={`spike${dragging ? ' spike--dragging' : ''}${hot ? ' spike--hot' : ''}`}
-      style={{ transform: `translate(${pos.cx}px, ${pos.baseY}px)` }}
+      style={{ transform: `translate3d(${pos.cx}px, ${pos.baseY}px, 0)` }}
     >
       <div className="shape-box" data-shape style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />
+      <div className="spike__halo" style={{ left: -SPIKE.baseRx - 22, top: -SPIKE.baseRy - 8, width: (SPIKE.baseRx + 22) * 2, height: (SPIKE.baseRy + 18) * 2 }} />
       <SpikeBase count={completed.length} />
       <div className="rod" style={{ left: -SPIKE.rod / 2, top: tip, height: SPIKE.height, width: SPIKE.rod, zIndex: 20 }}>
         <div className="rod__tip" />
@@ -117,3 +141,5 @@ export default function Spike({ pos, completed, onOpen, flying, clearing, hot, o
     </div>
   );
 }
+
+export default memo(Spike);

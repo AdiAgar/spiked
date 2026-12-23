@@ -36,9 +36,17 @@ function toAccelerator(e) {
   return [...mods, key].join('+');
 }
 
+const isMac = api.platform === 'darwin';
+
+function keyLabel(k) {
+  if (k === 'Super') return isMac ? 'Cmd' : 'Win';
+  if (k === 'Alt') return isMac ? 'Opt' : 'Alt';
+  return k;
+}
+
 function Keys({ accel }) {
   if (!accel) return <span className="keys keys--off">off</span>;
-  return <span className="keys">{accel.split('+').map((k) => <kbd key={k}>{k === 'Super' ? 'Win' : k}</kbd>)}</span>;
+  return <span className="keys">{accel.split('+').map((k) => <kbd key={k}>{keyLabel(k)}</kbd>)}</span>;
 }
 
 export default function Shortcuts({ anchor, onClose }) {
@@ -64,7 +72,7 @@ export default function Shortcuts({ anchor, onClose }) {
       }
       const accel = toAccelerator(e);
       if (accel === null) return; // waiting for the main key
-      if (accel === undefined) { setMsg('Use Ctrl, Alt or Win together with a key.'); return; }
+      if (accel === undefined) { setMsg(isMac ? 'Use Ctrl, Option or Cmd together with a key.' : 'Use Ctrl, Alt or Win together with a key.'); return; }
       const res = await api.setShortcut(recording, accel);
       if (res.info) setInfo(res.info);
       setMsg(res.ok ? '' : res.error);
@@ -95,10 +103,10 @@ export default function Shortcuts({ anchor, onClose }) {
       <motion.div
         className="about shortcuts"
         style={{ left, top, width: CW }}
-        initial={{ y: 24, opacity: 0, rotate: 1.2 }}
-        animate={{ y: 0, opacity: 1, rotate: -0.4 }}
-        exit={{ y: 16, opacity: 0 }}
-        transition={{ type: 'tween', duration: 0.3, ease: [0.2, 0.8, 0.3, 1] }}
+        initial={{ y: 20, opacity: 0, rotate: 1.0, scale: 0.95 }}
+        animate={{ y: 0, opacity: 1, rotate: -0.3, scale: 1 }}
+        exit={{ y: 12, opacity: 0, scale: 0.97, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+        transition={{ type: 'spring', stiffness: 430, damping: 30, mass: 0.85 }}
       >
         <button className="ledger__close" onClick={onClose} aria-label="Close">×</button>
         <div className="about__brand">· SPIKED ·</div>

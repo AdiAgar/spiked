@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { api, isElectron } from './api.js';
 import Printer from './components/Printer.jsx';
 import DeskSlip from './components/DeskSlip.jsx';
@@ -241,18 +241,19 @@ export default function App() {
     setTasks((all) => all.filter((t) => t.id !== task.id));
   }, []);
 
-  const movePrinter = useCallback((p) => setLayout((l) => ({ ...l, printer: clampPrinter(p, window.innerWidth, window.innerHeight) })), []);
   const movePrinterEnd = useCallback((p) => {
     const c = clampPrinter(p, window.innerWidth, window.innerHeight);
     setLayout((l) => ({ ...l, printer: c }));
     api.setSetting('printerPos', c);
   }, []);
-  const moveSpike = useCallback((s) => setLayout((l) => ({ ...l, spike: clampSpike(s, window.innerWidth, window.innerHeight) })), []);
   const moveSpikeEnd = useCallback((s) => {
     const c = clampSpike(s, window.innerWidth, window.innerHeight);
     setLayout((l) => ({ ...l, spike: c }));
     api.setSetting('spikePos', c);
   }, []);
+  const openLedger = useCallback(() => setLedger(true), []);
+  const openAbout = useCallback(() => setAbout(true), []);
+  const hideApp = useCallback(() => api.hide(), []);
 
   const ledgerRef = useRef(false);
   ledgerRef.current = ledger || about || keysOpen || !!editing;
@@ -284,15 +285,31 @@ export default function App() {
       return () => { clearInterval(iv); off(); };
     }
     let last = null;
-    const onMove = (e) => {
-      const el = document.elementFromPoint(e.clientX, e.clientY);
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+    const check = () => {
+      raf = 0;
+      const el = document.elementFromPoint(px, py);
       const hit = isBusy() || !!(el && el.closest('[data-hit]'));
       if (hit !== last) { last = hit; api.setClickThrough(!hit); }
     };
-    const onLeave = () => { if (!isBusy()) { last = null; api.setClickThrough(true); } };
-    window.addEventListener('mousemove', onMove);
+    const onMove = (e) => {
+      px = e.clientX;
+      py = e.clientY;
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    const onLeave = () => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (!isBusy()) { last = null; api.setClickThrough(true); }
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
-    return () => { window.removeEventListener('mousemove', onMove); document.removeEventListener('mouseleave', onLeave); };
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseleave', onLeave);
+    };
   }, []);
 
   // refresh the linux window shape right away when something appears,
@@ -309,30 +326,29 @@ export default function App() {
   const flying = Object.keys(flights).length > 0;
 
   return (
-    <div className="stage" style={{ width: W, height: H }}>
-      <Spike
-        pos={spike}
-        completed={completed}
-        flying={flying}
-        clearing={clearing}
-        hot={hot}
-        onOpen={() => !flying && setLedger(true)}
-        onMove={moveSpike}
-        onMoveEnd={moveSpikeEnd}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="stage" style={{ width: W, height: H }}>
+        <Spike
+          pos={spike}
+          completed={completed}
+          flying={flying}
+          clearing={clearing}
+          hot={hot}
+          onOpen={openLedger}
+          onMoveEnd={moveSpikeEnd}
+        />
 
-      <Printer
-        pos={printer}
-        job={job}
-        queued={queue.length}
-        onSubmit={submit}
-        onCut={onCut}
-        onMove={movePrinter}
-        onMoveEnd={movePrinterEnd}
-        onHide={() => api.hide()}
-        onAbout={() => setAbout(true)}
-        onDrawer={setDrawer}
-      />
+        <Printer
+          pos={printer}
+          job={job}
+          queued={queue.length}
+          onSubmit={submit}
+          onCut={onCut}
+          onMoveEnd={movePrinterEnd}
+          onHide={hideApp}
+          onAbout={openAbout}
+          onDrawer={setDrawer}
+        />
 
       {pending.map((t, i) => {
         const p = hasPos(t) ? clampSlip(t, W, H) : { x: printer.x - SLIP.w - 20, y: printer.y };
@@ -387,18 +403,19 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {ledger && (
-          <Ledger
-            completed={allCompleted}
-            spike={spike}
-            onClose={() => setLedger(false)}
-            onRestore={restore}
-            onDelete={remove}
-            onClear={clearSpike}
-          />
-        )}
-      </AnimatePresence>
-    </div>
+        <AnimatePresence>
+          {ledger && (
+            <Ledger
+              completed={allCompleted}
+              spike={spike}
+              onClose={() => setLedger(false)}
+              onRestore={restore}
+              onDelete={remove}
+              onClear={clearSpike}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

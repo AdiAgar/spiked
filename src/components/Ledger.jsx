@@ -57,10 +57,10 @@ export default function Ledger({ completed, spike, onClose, onRestore, onDelete,
       <motion.div
         className="ledger"
         style={{ left, top, width: LW, height: LH, transformOrigin: fromRight ? '100% 100%' : '0% 100%' }}
-        initial={{ y: 40, opacity: 0, rotate: 1.5, scaleY: 0.92 }}
-        animate={{ y: 0, opacity: 1, rotate: -0.4, scaleY: 1 }}
-        exit={{ y: 30, opacity: 0, rotate: 1, scaleY: 0.95 }}
-        transition={{ type: 'tween', duration: 0.38, ease: [0.2, 0.8, 0.3, 1] }}
+        initial={{ y: 28, opacity: 0, rotate: 1.2, scale: 0.96 }}
+        animate={{ y: 0, opacity: 1, rotate: -0.3, scale: 1 }}
+        exit={{ y: 20, opacity: 0, rotate: 0.8, scale: 0.97, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } }}
+        transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.85 }}
       >
         <div className="ledger__head">
           <div className="ledger__brand">· SPIKED ·</div>

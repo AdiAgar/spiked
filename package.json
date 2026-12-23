@@ -34,6 +34,7 @@
     "start": "vite build && electron .",
     "dist:win": "vite build && electron-builder --win nsis --x64 --publish never",
     "dist:linux": "vite build && electron-builder --linux AppImage deb --x64 --publish never",
+    "dist:mac": "vite build && electron-builder --mac dmg --publish never",
     "dist": "vite build && electron-builder --win nsis --linux AppImage deb --x64 --publish never",
     "postinstall": "node scripts/patch-builder.cjs"
   },
@@ -129,7 +130,11 @@
         "dmg"
       ],
       "icon": "build/icon.png",
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "artifactName": "Spiked-${version}-${arch}.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "afterPack": "build/afterPack.cjs",
     "publish": []

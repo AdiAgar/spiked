@@ -96,6 +96,8 @@ function Slip({ task, hole = false, holeStyle, faded = false }) {
   const done = list ? task.items.filter((i) => i.done).length : 0;
   return (
     <div className={`slip${faded ? ' slip--faded' : ''}${list ? ' slip--list' : ''}`} style={{ height: slipH(task) }}>
+      <div className="slip__shadow" aria-hidden="true" />
+      <div className="slip__shadow--lift" aria-hidden="true" />
       <div className="slip__paper">
         <div className="slip__brand">· SPIKED ·</div>
         <div className="slip__meta">
